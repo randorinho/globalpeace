@@ -24,7 +24,7 @@ The platform is live at globalpeace.ai; these make it dependable.
       on `OnUnitActiveSec`; retimed 2026-12-01 after measuring that ReliefWeb
       publishes ~69 reports/day in working-hours blocks, so 48 runs/day bought
       no freshness the ±7-day corroboration window could even use. Fixed
-      `OnCalendar` times also keep runs clear of the 03:15 backup, which a
+      `OnCalendar` times also keep runs clear of the 03:30 backup, which a
       drifting interval could not guarantee.
 - [x] **Anthropic API credentials on the pipeline host** — activates the six
       continental audit desks (code shipped, degrades to rules-only today)

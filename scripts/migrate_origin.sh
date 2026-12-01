@@ -45,7 +45,7 @@ cat > /etc/systemd/system/gpai-pipelines.timer <<UNIT
 Description=gpai pipelines (4x/day, aligned to ReliefWeb publishing blocks)
 [Timer]
 # Fixed UTC times, not OnUnitActiveSec: an interval drifts by the duration
-# of the previous run, so runs wander into the 03:15 backup window. These
+# of the previous run, so runs wander into the 03:30 backup window. These
 # four land just after the ReliefWeb publishing blocks (measured 2026-12-01
 # over 900 reports: overnight 00-04, the 08-11 peak, afternoon 12-16, quiet
 # evening). Largest gap is 7h; one 100-item fetch covers ~35h of output,
@@ -73,7 +73,7 @@ cat > /etc/systemd/system/gpai-backup.timer <<UNIT
 [Unit]
 Description=gpai nightly backup
 [Timer]
-OnCalendar=*-*-* 03:15:00 UTC
+OnCalendar=*-*-* 03:30:00 UTC
 [Install]
 WantedBy=timers.target
 UNIT
