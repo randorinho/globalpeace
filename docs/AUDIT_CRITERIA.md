@@ -41,6 +41,17 @@ with zero consensus objections) and **exposure-gated** (events naming actors
 or carrying exact coordinates are not auto-published) — both controls
 originate from the Human Rights Agent's self-audit of the platform.
 
+Because promotion is fail-closed on the panel, **every event must eventually
+reach a panel or it can never be published.** The desks run once per
+`GPAI_DESKS_INTERVAL_H` (daily) while ingestion runs on every cycle, so most
+events are first audited rules-only, with no `llm_opinion` stored. Those are
+re-opened by `awaiting_panel()` in `audit/run.py` — selecting on `ai_audit is
+None` alone would spend each event's single promotion chance in whatever cycle
+happened to ingest it, which froze the public corpus at 78 events until
+2026-12-01. Anything that writes an `ai_audit` without a panel opinion must
+stay visible to that selector; events past the 14-day recency bound are
+excluded only because `promotable()` would reject them anyway.
+
 ## Verdicts
 
 - `credible_recent` — institutional source, fresh/recent, corroborated,

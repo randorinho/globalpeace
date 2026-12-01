@@ -107,6 +107,18 @@ The platform is live at globalpeace.ai; these make it dependable.
       `primary_country.iso3` attribution. Worldwide reports come back as iso3
       `wld`, which is deliberately absent from the registry — those items are
       skipped rather than attributed to a guessed country.
+- [x] **Promotion starvation fix** (2026-12-01) — the public corpus had been
+      frozen at 78 events across 9 countries. `audit.run` selected only events
+      with `ai_audit is None`, but promotion is fail-closed on a panel opinion
+      and the desks run once daily, so an event ingested in any other cycle
+      got a rules-only audit, left the selector forever and could never be
+      promoted. `repromote.py` could not rescue it either — it reads a stored
+      `llm_opinion` that was never written. At 48 runs/day against one desks
+      window roughly 1 event in 48 was publishable. `awaiting_panel()` now
+      re-opens unverified rules-only events when a panel is actually due,
+      freshest first and capped per desk (GPAI_REAUDIT_BACKLOG_PER_DESK=25)
+      so the backlog cannot truncate the digest. No promotion criterion
+      changed — fail-closed and the exposure gates are untouched.
 - [ ] **Geolocation extraction** — place names → coordinates with explicit
       precision flags (country/admin1/exact); map already renders the distinction
 - [x] **Server-side dedupe** — unique `primary_source_url` on events (alembic

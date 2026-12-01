@@ -1,6 +1,6 @@
 """Pipeline unit tests — parsers and audit criteria (no services needed)."""
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "pipelines"))
@@ -235,3 +235,50 @@ def test_promotion_gate_invariants():
     assert promotable(vetted, panel, clean)
     assert not promotable({**vetted, "corroborating_events": 1}, panel, clean)
     assert not promotable({**base_sig, "source_tier": "vetted_provisional"}, panel, clean)
+
+
+NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
+
+
+def _ev(event_id, country, days_ago, *, status="unverified", audited=True, panelists=None):
+    audit = None
+    if audited:
+        audit = {"verdict": "credible_recent"}
+        if panelists is not None:
+            audit["llm_opinion"] = {"panelists": panelists}
+    return {
+        "event_id": event_id, "title": event_id, "country": country,
+        "date_time": (NOW - timedelta(days=days_ago)).isoformat(),
+        "verification_status": status, "ai_audit": audit,
+    }
+
+
+def test_rules_only_audits_are_reopened_for_the_next_panel():
+    # The bug this guards: a rules-only cycle writes an ai_audit with no
+    # llm_opinion, so `ai_audit is None` never selects the event again and
+    # promotable() can never see a panel for it — unpublishable forever.
+    from audit.run import awaiting_panel
+    events = [
+        _ev("unaudited", "SD", 1, audited=False),        # the other selector owns this one
+        _ev("rules-only", "SD", 1),                      # must come back
+        _ev("panel-empty", "SD", 2, panelists=0),        # panel ran but produced nothing
+        _ev("panel-seen", "SD", 1, panelists=6),         # already judged
+        _ev("already-public", "SD", 1, status="ai_corroborated"),
+        _ev("human-held", "SD", 1, status="disputed"),
+        _ev("stale", "SD", 40),                          # recency bars promotion anyway
+    ]
+    assert {e["event_id"] for e in awaiting_panel(events, NOW)} == {"rules-only", "panel-empty"}
+
+
+def test_panel_backlog_is_capped_per_desk_and_freshest_first():
+    # One prompt digests a whole desk and desks.py drops a lens that hits
+    # max_tokens, so the cap protects the panel itself, not just the clock.
+    import audit.run as ar
+    events = [_ev(f"sd-{d}", "SD", d) for d in range(6)] + [_ev(f"ua-{d}", "UA", d) for d in range(6)]
+    saved, ar.BACKLOG_PER_DESK = ar.BACKLOG_PER_DESK, 3
+    try:
+        ids = [e["event_id"] for e in ar.awaiting_panel(events, NOW)]
+    finally:
+        ar.BACKLOG_PER_DESK = saved
+    assert sorted(ids) == ["sd-0", "sd-1", "sd-2", "ua-0", "ua-1", "ua-2"]  # per desk, not global
+    assert ids.index("sd-0") < ids.index("sd-2")  # freshest first: the ones that can still promote
