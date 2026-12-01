@@ -32,7 +32,7 @@ published; it cannot change platform behavior.
 
 ## 3. The published position (run.py + /public/hra/*)
 
-Every pipeline cycle (30 min) the agent recomputes vitals from live events,
+Every pipeline cycle (4x/day) the agent recomputes vitals from live events,
 re-audits development, drafts a grounded position statement (LLM-drafted from
 computed data only, deterministic fallback), and **publishes** it:
 

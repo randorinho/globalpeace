@@ -8,8 +8,8 @@ inbound path at all, not even a tunnel.
 
 ## Why
 
-Public data changes on the pipeline cadence (ingest every 30 min, agent stages
-once a day), yet today every visitor request travels worker → Cloudflare
+Public data changes on the pipeline cadence (ingest 4x/day at 05/12/17/23 UTC,
+agent stages once a day), yet today every visitor request travels worker → Cloudflare
 Tunnel → FastAPI → Postgres/Neo4j, 24/7. Serving snapshots instead:
 
 - collapses the attack surface to Cloudflare's edge + static objects — an

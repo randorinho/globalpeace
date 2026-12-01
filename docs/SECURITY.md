@@ -37,7 +37,7 @@ reviewer laptop: same stack for review/dev; GPAI_EDGE_SYNC_DISABLED=1
    re-run at drain; nothing is ever auto-incorporated (docs/GOVERNANCE.md).
 4. **Non-public API surfaces end at the edge** with 403/405/404 —
    review/ingest/audit/evidence endpoints are unreachable from the internet.
-   *Verified:* uptime probe asserts 403 on `/api/events` every 15 min.
+   *Verified:* uptime probe asserts 403 on `/api/events` hourly.
 5. **Secrets never live in the repo** (it is public). They live in
    `infra/.env` (mode 600) and wrangler secrets. Every credential has one
    purpose and minimal scope (inventory below).
@@ -64,7 +64,7 @@ reviewer laptop: same stack for review/dev; GPAI_EDGE_SYNC_DISABLED=1
 
 ## Self-assessment
 
-**Every 15 minutes** (`.github/workflows/uptime.yml`): edge health; public
+**Hourly at :30** (`.github/workflows/uptime.yml`): edge health; public
 feed end-to-end; snapshot freshness (<36 h); non-public API answers 403;
 origin host serves nothing publicly (probe must fail).
 

@@ -19,19 +19,32 @@ The platform is live at globalpeace.ai; these make it dependable.
 - [ ] **Alembic migrations** — replace startup `create_all` + manual `ALTER TABLE`
 - [x] **Deploy guard** — `deploy.sh` that refuses to run off `main`
       (compose rebuild + `wrangler deploy` as one ritual); branch flow is dev → main
-- [x] **Scheduled pipeline runs** — ingestion every 30 min, audit after each
-      ingest run (cron/launchd now; Cloudflare Cron Triggers + Queues later)
+- [x] **Scheduled pipeline runs** — ingestion 4x/day at fixed UTC times
+      (05:00/12:00/17:00/23:00), audit after each ingest run. Was every 30 min
+      on `OnUnitActiveSec`; retimed 2026-12-01 after measuring that ReliefWeb
+      publishes ~69 reports/day in working-hours blocks, so 48 runs/day bought
+      no freshness the ±7-day corroboration window could even use. Fixed
+      `OnCalendar` times also keep runs clear of the 03:15 backup, which a
+      drifting interval could not guarantee.
 - [x] **Anthropic API credentials on the pipeline host** — activates the six
       continental audit desks (code shipped, degrades to rules-only today)
 - [~] **LLM cost guardrails** (incident 2026-11-01→03: ~$187 in two days —
       6 desks × 6 Opus panelists every 30 min + full solutions redrafts; key
       `gpai-audit-desks` revoked). Nota D (DPO, 2026-11-04): incident also
       logged in the MBU DPO register — Anthropic is a processor in this
-      pipeline and must be declared as such (see D15 below). Shipped: central `pipelines/llm_budget.py` — default model
-      claude-sonnet-5 (GPAI_LLM_MODEL), daily call cap 400 (GPAI_LLM_DAILY_CALL_CAP),
-      kill switch (GPAI_LLM_DISABLED=1), HRA self-audit throttled to 6h /
-      statement 3h, solutions redraft only when a situation's event set
-      changes; cap/disable degrade loudly to rules-only. Remaining (action:
+      pipeline and must be declared as such (see D15 below). Shipped: central `pipelines/llm_budget.py` — drafting model
+      claude-sonnet-5 (GPAI_LLM_MODEL) with claude-haiku-4-5 for high-volume
+      desk panels (GPAI_LLM_PANEL_MODEL), daily call cap **120**
+      (GPAI_LLM_DAILY_CALL_CAP), kill switch (GPAI_LLM_DISABLED=1), desks /
+      HRA self-audit / HRA statement / solutions all throttled to **24h**
+      (GPAI_DESKS_INTERVAL_H, GPAI_HRA_AUDIT_INTERVAL_H,
+      GPAI_HRA_STATEMENT_INTERVAL_H, GPAI_SOLUTIONS_INTERVAL_H), solutions
+      redraft only when a situation's event set changes; cap/disable degrade
+      loudly to rules-only. (These figures were last corrected against the
+      code on 2026-12-01 — the entry previously claimed cap 400 and 6h/3h
+      HRA intervals, which no longer matched `llm_budget.py`.) Because every
+      agent stage is 24h-throttled, pipeline run frequency does not move LLM
+      spend at all — only the daily cap and the throttles do. Remaining (action:
       Ricardo, Anthropic Console): dedicated workspace with monthly spend
       limit, auto-reload off, one key per service; check usage-by-model.
       Future: Batch API for desks (50% cheaper, audits don't need realtime).
@@ -43,7 +56,9 @@ The platform is live at globalpeace.ai; these make it dependable.
       bucket-scoped token (rclone remote `r2` → gpai-backups; verified
       2026-11-02, dump present in R2). Note: the actor graph is empty until
       the SIPRI portal CSV is loaded (P1) — 0-byte neo4j exports are accurate.
-- [x] **Monitoring** — GitHub Actions uptime probe every 15 min
+- [x] **Monitoring** — GitHub Actions uptime probe hourly at :30 (was every
+      15 min; the staleness threshold it guards is 36h, so four probes an hour
+      detected nothing a single one would miss)
       (.github/workflows/uptime.yml): edge health, origin through tunnel
       (catches tunnel drop), public feed end-to-end, security boundary (origin
       must 403 without secret). Workflow failure emails the repo owner.

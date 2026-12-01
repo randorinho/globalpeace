@@ -13,7 +13,11 @@ sources:
   - id: reliefweb-global
     kind: reliefweb
     confidence: 0.5      # institutional humanitarian reporting, still a claim
-    limit: 50
+    # Page size is the real coverage guarantee, not run frequency: ReliefWeb
+    # publishes ~69 reports/day, so 100 items span ~35h while the widest gap
+    # between runs is 7h. One request either way — the headroom is free, and
+    # it absorbs a surge day without adding a single extra run.
+    limit: 100
 
   # UCDP GED — Uppsala's curated, human-coded conflict-event dataset.
   # Requires UCDP_API_TOKEN (infra/.env; x-ucdp-access-token header,

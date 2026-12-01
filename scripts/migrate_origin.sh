@@ -42,10 +42,22 @@ ExecStart=/bin/bash /opt/gpai/scripts/run_pipelines.sh
 UNIT
 cat > /etc/systemd/system/gpai-pipelines.timer <<UNIT
 [Unit]
-Description=gpai pipelines every 30 min
+Description=gpai pipelines (4x/day, aligned to ReliefWeb publishing blocks)
 [Timer]
-OnBootSec=3min
-OnUnitActiveSec=30min
+# Fixed UTC times, not OnUnitActiveSec: an interval drifts by the duration
+# of the previous run, so runs wander into the 03:15 backup window. These
+# four land just after the ReliefWeb publishing blocks (measured 2026-12-01
+# over 900 reports: overnight 00-04, the 08-11 peak, afternoon 12-16, quiet
+# evening). Largest gap is 7h; one 100-item fetch covers ~35h of output,
+# so no gap can outrun the page size. Do not tighten this without raising
+# the reliefweb-global limit to match - cadence and page size are coupled.
+# NOTE: this heredoc sits inside a single-quoted ssh command - no apostrophes.
+OnCalendar=*-*-* 05:00:00 UTC
+OnCalendar=*-*-* 12:00:00 UTC
+OnCalendar=*-*-* 17:00:00 UTC
+OnCalendar=*-*-* 23:00:00 UTC
+# catch up one missed run after downtime (replaces OnBootSec)
+Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT

@@ -2,7 +2,11 @@ name: Uptime
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Hourly at :30, never on the hour: the pipeline timer fires at 05/12/17/23
+    # UTC on the hour, so probes never race a run mid-publish. The staleness
+    # threshold below is 36h and the largest pipeline gap is 7h — sampling
+    # faster than hourly cannot detect anything sooner, it only burns minutes.
+    - cron: "30 * * * *"
   workflow_dispatch:
 
 jobs:
