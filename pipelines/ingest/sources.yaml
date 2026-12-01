@@ -6,10 +6,10 @@
 
 sources:
   # ReliefWeb REST API, all countries in one query (primary_country.iso3 is
-  # structured — no name matching involved). Requires a registered appname:
-  # set RELIEFWEB_APPNAME once approved:
+  # structured — no name matching involved). Needs RELIEFWEB_APPNAME
+  # (infra/.env; approved 2026-12-01):
   # https://apidoc.reliefweb.int/parameters#appname
-  # Until then this source errors and is skipped; the RSS feeds below carry on.
+  # Without it this source errors and is skipped; the RSS feeds below carry on.
   - id: reliefweb-global
     kind: reliefweb
     confidence: 0.5      # institutional humanitarian reporting, still a claim
@@ -28,8 +28,10 @@ sources:
     confidence: 0.8        # multi-source, human-coded academic dataset — still enters as a claim
 
   # ReliefWeb country feeds via RSS (PC<id> = primary-country taxonomy id).
-  # Kept for the original pilot countries as priority coverage; the global
-  # API source above supersedes them once RELIEFWEB_APPNAME is set.
+  # Kept for the original pilot countries as priority coverage: the global API
+  # source above is a 50-item latest-across-all-countries slice, so on a busy
+  # day it can miss a pilot country these per-country feeds still carry.
+  # Overlap is harmless — dedupe is on primary_source_url.
   - id: reliefweb-sd
     kind: rss
     url: "https://reliefweb.int/updates/rss.xml?advanced-search=%28PC220%29"
@@ -76,7 +78,8 @@ sources:
 
   # Global headlines — no fixed country: items are matched against the full
   # country registry by name; items naming no country are skipped (logged),
-  # never guessed.
+  # never guessed. Unlike reliefweb-global above, attribution here is by name
+  # matching, not structured iso3 — hence the lower confidence.
   - id: reliefweb-headlines
     kind: rss
     url: "https://reliefweb.int/updates/rss.xml?view=headlines"
@@ -84,9 +87,10 @@ sources:
     limit: 20
 
   # UN News — open global feed, no key, no WAF. Country attribution by name
-  # against the full registry. (ReliefWeb's site/RSS now sits behind an AWS
-  # WAF browser challenge — HTTP 202 — so until RELIEFWEB_APPNAME is approved
-  # for the API, this is the primary global source.)
+  # against the full registry. Carried the global beat on its own while
+  # ReliefWeb's site/RSS sat behind an AWS WAF browser challenge (HTTP 202);
+  # now a second independent global source alongside reliefweb-global, which
+  # matters for corroboration (different publisher, not just a different URL).
   - id: un-news-all
     kind: rss
     url: "https://news.un.org/feed/subscribe/en/news/all/rss.xml"

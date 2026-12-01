@@ -57,6 +57,7 @@ reviewer laptop: same stack for review/dev; GPAI_EDGE_SYNC_DISABLED=1
 | `gpai-public-publisher` (R2 S3) | both `infra/.env` (`R2_ENDPOINT/ACCESS_KEY_ID/SECRET_ACCESS_KEY`) | Object R/W on bucket `gpai-public` only | dashboard → R2 → API tokens |
 | backups token (R2 S3) | both `infra/.env` (`R2_BACKUPS_*`) | Object R/W on bucket `gpai-backups` only | idem |
 | `UCDP_API_TOKEN` | both `infra/.env` | UCDP API reads, 5k req/day | email UCDP |
+| `RELIEFWEB_APPNAME` | both `infra/.env` | ReliefWeb API v2 reads — a registered caller identifier, not a secret (it travels in the query string); listed here so the inventory matches the env file | email ReliefWeb |
 | `ANTHROPIC_API_KEY` | both `infra/.env` | audit/HRA/solutions LLM calls (budget-capped, pipelines/llm_budget.py) | console.anthropic.com |
 | `HCLOUD_TOKEN` | laptop `infra/.env` | Hetzner provisioning | Hetzner console |
 | SSH key | operator machines | only inbound path to the origin host | on operator change |

@@ -2,7 +2,11 @@
 
 API v2 requires a REGISTERED appname (v1 is decommissioned; unregistered
 appnames get 403): https://apidoc.reliefweb.int/parameters#appname
-Until one is approved, use the ReliefWeb country RSS feeds (kind: rss).
+Set RELIEFWEB_APPNAME (infra/.env); approved 2026-12-01.
+
+ReliefWeb attributes genuinely worldwide reports to the pseudo-country
+`wld`, which is absent from ISO2_FROM_ISO3 on purpose — those items carry
+no country and the ingester skips them rather than guessing one.
 """
 import os
 from datetime import datetime
