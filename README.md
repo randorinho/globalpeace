@@ -57,6 +57,7 @@ See the full documentation:
 | [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | AI-Act-oriented controls: logging, closed-context agents, human oversight, transparency |
 | [docs/BRANDBOOK.md](docs/BRANDBOOK.md) | Identity: the pulse mark, core palette, conflict-pressure scale, sharing assets |
 | [docs/FUNDING.md](docs/FUNDING.md) | Public & non-profit funding model: principles, fiscal host, DPG path, grant pipeline |
+| [docs/UNIVERSITY_PARTNERSHIP.md](docs/UNIVERSITY_PARTNERSHIP.md) | Partnership brief + system audit: the agents, runs, pipelines, promotion gate and kill switch — and the open problems we want researched |
 
 ## Repository layout
 

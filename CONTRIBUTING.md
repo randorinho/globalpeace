@@ -47,6 +47,19 @@ not be merged (`git rebase --signoff` fixes a branch retroactively).
   [DATA_MODEL.md](docs/DATA_MODEL.md)).
 - Secrets, credentials, or personal data in the repository — in any commit.
 
+## Documentation that must move together
+
+[UNIVERSITY_PARTNERSHIP.md](docs/UNIVERSITY_PARTNERSHIP.md) is an external
+partnership brief that restates the system: the agents and their lenses, the
+run schedule, the promotion gate, the kill switch, the normative anchors and
+the funding policy. It is documentation, not a snapshot — a partner reads it
+as current.
+
+If your change touches any of those, update that brief **in the same commit**.
+Figures in it that drift (coverage counts, corpus size, measured source
+volume) carry the date they were measured; either re-measure or leave the
+dated figure alone, but never leave an undated number behind.
+
 ## Scope guidance
 
 Good first contributions: source connectors for pilot regions (with the
