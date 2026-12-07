@@ -1,4 +1,4 @@
-"""Public-metrics reporter — the figures any outside party can verify.
+"""Public-metrics reporter: the figures any outside party can verify.
 
 Reads only the public, unauthenticated snapshot API that the edge worker
 serves (docs/DARK_ORIGIN.md) and prints the measured state of the platform.
@@ -10,15 +10,15 @@ we publish about ourselves.
     python scripts/public_metrics.py --markdown   # Markdown table
     python scripts/public_metrics.py --json       # machine-readable
 
-Used to generate the figures in docs/applications/ — award and registration
+Used to generate the figures in docs/applications/: award and registration
 submissions quote this script's output rather than hand-counted numbers, so
 a stale claim in a submission is a reproducible discrepancy rather than an
 unverifiable assertion.
 
 Deliberately absent: any visitor, traffic or unique-user metric. Visitor IPs
 are never stored and the basemap is proxied so the tile host never sees
-visitors (docs/SECURITY.md). The absence is a privacy decision, not a gap —
-it is reported as such rather than silently omitted.
+visitors (docs/SECURITY.md). The absence is a privacy decision, not a gap,
+so it is reported as such rather than silently omitted.
 """
 import argparse
 import collections
@@ -31,7 +31,7 @@ BASE = "https://globalpeace.ai/api/public"
 TIMEOUT = 60
 UA = "globalpeace-public-metrics/1.0 (+https://globalpeace.ai)"
 
-# Endpoint -> what it answers. Every figure below traces to one of these.
+# Endpoint to what it answers. Every figure below traces to one of these.
 ENDPOINTS = {
     "meta": "/meta",
     "events": "/events?limit=5000",
@@ -88,20 +88,20 @@ def collect(base: str = BASE) -> dict:
         "hra_countries_with_vitals": len(hra.get("vitals") or {}),
         "hra_priorities": len(hra.get("priorities") or []),
         "hra_position_at": hra.get("created_at"),
-        "visitors": None,  # never measured — see module docstring
+        "visitors": None,  # never measured: see module docstring
     }
 
 
 def render_markdown(m: dict) -> str:
     def pct(n, d):
-        return f"{100 * n / d:.1f} %" if d else "—"
+        return f"{100 * n / d:.1f} %" if d else "n/d"
 
     total = m["events_published"]
     by_status = ", ".join(f"{k} {v}" for k, v in m["events_by_status"].items())
     rows = [
-        ("Snapshot público gerado em", m["generated_at"] or "—"),
+        ("Snapshot público gerado em", m["generated_at"] or "n/d"),
         ("Eventos publicados com rasto de verificação", f"{total}, em {m['countries_published']} países"),
-        ("Repartição por estado de verificação", by_status or "—"),
+        ("Repartição por estado de verificação", by_status or "n/d"),
         ("Eventos com decisão humana registada",
          f"{m['events_human_decided']} ({pct(m['events_human_decided'], total)} do corpo publicado)"),
         ("Propostas de paz publicadas",
@@ -110,8 +110,8 @@ def render_markdown(m: dict) -> str:
         ("Países com sistemas vitais avaliados", m["hra_countries_with_vitals"]),
         ("Prioridades ativas do Agente de Direitos Humanos", m["hra_priorities"]),
         ("Línguas de origem processadas",
-         ", ".join(f"{k} {v}" for k, v in m["source_languages"].items()) or "—"),
-        ("Tipos de evento", ", ".join(f"{k} {v}" for k, v in m["event_types"].items()) or "—"),
+         ", ".join(f"{k} {v}" for k, v in m["source_languages"].items()) or "n/d"),
+        ("Tipos de evento", ", ".join(f"{k} {v}" for k, v in m["event_types"].items()) or "n/d"),
         ("Visitantes únicos", "deliberadamente não medido (IPs nunca armazenados)"),
     ]
     out = ["| Indicador | Valor |", "|---|---|"]
@@ -120,7 +120,7 @@ def render_markdown(m: dict) -> str:
 
 
 def render_text(m: dict) -> str:
-    lines = [f"globalpeace.ai — public metrics @ {m['generated_at']}", ""]
+    lines = [f"globalpeace.ai public metrics @ {m['generated_at']}", ""]
     for key, value in m.items():
         if key == "visitors":
             lines.append(f"{key:32} never measured (privacy decision)")
@@ -140,7 +140,7 @@ def main() -> int:
 
     metrics = collect(args.base)
     if metrics["events_published"] == 0 and metrics["generated_at"] is None:
-        print("✗ no public data reachable — is the edge serving snapshots?", file=sys.stderr)
+        print("✗ no public data reachable. Is the edge serving snapshots?", file=sys.stderr)
         return 1
 
     if args.json:
