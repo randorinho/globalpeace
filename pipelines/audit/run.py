@@ -92,6 +92,7 @@ def main() -> None:
 
     # 2. run the panels
     if desks_due:
+        panels_ran = 0
         for desk, desk_events in sorted(group_by_desk(targets).items()):
             print(f"[desk:{desk}] digest of {len(desk_events)} event(s), "
                   f"deploying {args.panel_size} analysts", file=sys.stderr)
@@ -99,6 +100,7 @@ def main() -> None:
             if panel is None:
                 print(f"[desk:{desk}] LLM layer unavailable — rules only", file=sys.stderr)
                 continue
+            panels_ran += 1
             for ev in desk_events:
                 res = panel.get(ev["event_id"])
                 audit = audits[ev["event_id"]]
@@ -114,6 +116,12 @@ def main() -> None:
                     audit["reasons"] += res["concerns"]
                     if audit["verdict"] == "credible_recent":
                         audit["verdict"] = "needs_additional_verification"  # doubt only downgrades
+
+        # No desk reached a panel: the window went unused, and promotion is
+        # fail-closed on a panel opinion, so burning it here stalls publication
+        # for a whole interval on what may be a transient fault.
+        if panels_ran == 0:
+            llm_budget.release("desks_run")
 
     counts: dict[str, int] = {}
     promoted = 0

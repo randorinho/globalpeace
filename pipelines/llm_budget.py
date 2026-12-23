@@ -100,6 +100,26 @@ def throttle(key: str, hours: float) -> bool:
     return True
 
 
+def release(key: str) -> None:
+    """Re-open a throttled stage whose window was never used.
+
+    throttle() stamps on attempt, so a stage that reached no model at all burns
+    its whole interval on a failure — which is how a rejected key became a
+    21-day outage (2026-12-02 → 12-23) instead of a one-window gap: the desks
+    retried once a day, failed, and re-armed the throttle each time.
+
+    Call this ONLY when no call succeeded. A refusal or a truncated response is
+    an answer, and re-running those every cycle would spend the budget these
+    guardrails exist to protect. Forgetting to call it is safe — the stage just
+    waits out its interval, exactly as before.
+    """
+    d = _load()
+    if d["ts"].pop(key, None) is not None:
+        _save(d)
+        print(f"llm_budget: {key} reached no model — window re-opened for the next cycle",
+              file=sys.stderr)
+
+
 def unchanged(key: str, fingerprint: str) -> bool:
     """True if `fingerprint` matches the stored one for `key` — the work can
     be skipped. Read-only: call record() only after the work SUCCEEDS, so a

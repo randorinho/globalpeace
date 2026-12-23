@@ -322,12 +322,28 @@ passes through one guardrail module.
 |---|---|---|
 | **Manual kill switch** | `GPAI_LLM_DISABLED=1` | Indefinite — stays off until unset. Takes effect at the next run, so ≤ 7 hours |
 | **Daily call cap** | 120 agent calls per UTC day, persisted across runs | Degrades for the remainder of the UTC day; **self-rearms at 00:00 UTC**, so ≤ 24 hours |
-| **Per-stage throttles** | Desks, HRA audit, HRA statement and solutions each run at most once per 24 h | Rolling 24 h per stage |
+| **Per-stage throttles** | Desks, HRA audit, HRA statement and solutions each run at most once per 24 h; a stage that reaches no model re-opens its window | Rolling 24 h per stage |
 
 Plus two forms of redundant-work suppression: a fingerprint check so solutions
 are redrafted only when a situation's event set actually changed, and a
 recorded-on-success rule so a *failed* attempt is retried next cycle rather
 than skipped forever.
+
+That last rule did not originally hold for the throttles themselves, and the
+gap is instructive. `throttle()` stamped its timestamp on *attempt*, so a stage
+that failed still consumed its 24 h window. When the pipeline host's API key
+began being rejected on 2026-12-02, the desks retried once a day, failed, and
+re-armed the throttle — and because promotion is fail-closed on a panel
+opinion, publication stopped entirely. Every uptime probe stayed green: the
+publisher kept refreshing snapshots of a corpus that never changed. It ran that
+way for 21 days. Two fixes followed: `release()`, which re-opens a window no
+model was reached in, and a probe that alarms when the published corpus stops
+advancing rather than when the publisher stops running.
+
+**The general lesson we would like challenged:** a brake that cannot tell "I
+chose not to run" from "I could not run" converts an outage into a silence. Our
+other two brakes still share that shape — a kill switch and an exhausted cap
+look identical, from the outside, to a platform with nothing to say.
 
 **Three properties we consider non-negotiable, and would like challenged:**
 

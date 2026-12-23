@@ -167,6 +167,37 @@ def test_llm_budget_guardrails(tmp_path, monkeypatch):
     # throttle: first call runs, immediate second call is held
     assert b.throttle("hra_statement", 1.0)
     assert not b.throttle("hra_statement", 1.0)
+    # release: a stage that reached no model re-opens its window instead of
+    # burning the whole interval (a rejected key must not cost a day per retry)
+    b.release("hra_statement")
+    assert b.throttle("hra_statement", 1.0)
+    assert not b.throttle("hra_statement", 1.0)   # and the window re-arms after it
+    b.release("never_throttled")                  # releasing an unknown key is a no-op
+
+
+def test_failed_agent_stage_reopens_its_window(tmp_path, monkeypatch):
+    """A stage that reaches no model must not burn its whole interval.
+
+    throttle() stamps on attempt, so a rejected key let the desks retry only
+    once a day — which turned a credential fault into 21 days of frozen
+    publication (2026-12-02 → 12-23) while every uptime probe stayed green.
+    """
+    import anthropic
+
+    import llm_budget as b
+    from hra import dev_audit
+
+    monkeypatch.setattr(b, "STATE", tmp_path / "llm_budget.json")
+
+    def rejected(*_a, **_k):
+        raise RuntimeError("401 authentication_error")
+
+    monkeypatch.setattr(anthropic, "Anthropic", rejected)
+    out = dev_audit.audit_development()
+
+    assert out["error"].startswith("unavailable:")   # degrades, never raises
+    assert b.throttle("hra_dev_audit", 24.0)         # window re-opened, not burned
+    assert not b.throttle("hra_dev_audit", 24.0)     # and re-arms once actually used
 
 
 def test_source_tiers():

@@ -107,6 +107,21 @@ The platform is live at globalpeace.ai; these make it dependable.
       `primary_country.iso3` attribution. Worldwide reports come back as iso3
       `wld`, which is deliberately absent from the registry — those items are
       skipped rather than attributed to a guessed country.
+- [x] **Silent agent-layer outage, 21 days** (2026-12-02 → 12-23) — the pipeline
+      host's Anthropic key began being rejected on 2026-12-02 (146
+      `AuthenticationError` in the last three days of logs alone). Every call
+      failed, was caught, and the pipeline continued rules-only: ingest and the
+      publisher stayed healthy, so the corpus froze at 170 events while
+      `meta.json` kept refreshing and every uptime probe stayed green. Two
+      compounding causes, both fixed: `throttle()` stamped on *attempt*, so each
+      failed stage still burned its 24 h window and the desks retried only once
+      a day (`release()` now re-opens a window no model was reached in —
+      regression-tested); and no probe watched the thing that actually matters,
+      publication (`uptime.yml` now alarms when no published event has changed
+      in 72 h). `scripts/diagnose_agent_layer.sh` reports both halves — public
+      symptoms without any access, host cause over SSH. Remaining: the kill
+      switch and an exhausted cap are still externally indistinguishable from a
+      quiet world; neither is currently alarmed.
 - [x] **Promotion starvation fix** (2026-12-01) — the public corpus had been
       frozen at 78 events across 9 countries. `audit.run` selected only events
       with `ai_audit is None`, but promotion is fail-closed on a panel opinion

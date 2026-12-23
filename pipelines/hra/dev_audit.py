@@ -87,6 +87,7 @@ def audit_development() -> dict | None:
         return {**json.loads(next(b.text for b in response.content if b.type == "text")),
                 "model": llm_budget.MODEL}
     except Exception as exc:  # noqa: BLE001
+        llm_budget.release("hra_dev_audit")  # no call landed — don't burn the window
         return {"error": f"unavailable: {type(exc).__name__}"}
 
 
@@ -117,4 +118,5 @@ def draft_statement(assessment: dict, actions: list[dict], dev_audit: dict | Non
             return None
         return next(b.text for b in response.content if b.type == "text").strip()
     except Exception:  # noqa: BLE001
+        llm_budget.release("hra_statement")  # no call landed — don't burn the window
         return None
