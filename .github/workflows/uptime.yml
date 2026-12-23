@@ -28,6 +28,21 @@ jobs:
           age=$(( $(date +%s) - gen ))
           echo "snapshot age: ${age}s"
           [ "$age" -lt 129600 ] || { echo "STALE: snapshots older than 36h — pipeline or publisher down"; exit 1; }
+      - name: Corpus advancing (the agent layer is alive)
+        run: |
+          # Snapshot freshness cannot see this failure: the publisher keeps
+          # refreshing meta.json even when nothing new is ever published.
+          # promotable() is fail-closed on a panel opinion, so a dead agent layer
+          # (expired ANTHROPIC_API_KEY, kill switch, exhausted cap) freezes the
+          # public corpus with every other probe green — the 2026-12-01 starvation
+          # bug, which sat undetected for six days. last_updated is bumped on every
+          # status change, so its maximum is when the corpus last moved at all.
+          last=$(curl -sf --max-time 30 https://globalpeace.ai/api/public/events \
+            | python3 -c 'import json,sys,datetime; rows=json.load(sys.stdin) or sys.exit("empty public feed"); print(int(max(datetime.datetime.fromisoformat(r["last_updated"]) for r in rows).timestamp()))')
+          age=$(( $(date +%s) - last ))
+          echo "corpus last moved: ${age}s ago"
+          [ "$age" -lt 259200 ] || { echo "FROZEN: no published event has changed in 72h — agent layer down or promotion starved"; exit 1; }
+
       - name: Security boundary intact (non-public API closed at the edge)
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://globalpeace.ai/api/events)
